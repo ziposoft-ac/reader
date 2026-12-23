@@ -19,30 +19,47 @@ extern "C" {
 
 }
 
-ZMETA(I2c) {
-    ZACT(open);
+ZMETA(I2cBus) {
     ZACT(close);
-    ZCMD(read, ZFF_CMD_DEF, "read",
+    ZCMD(dump_word, ZFF_CMD_DEF, "dump_word",
          ZPRM(int, addr, 0, "addr", ZFF_PARAM),
          ZPRM(int, reg, 0, "reg", ZFF_PARAM)
          );
-    ZCMD(write, ZFF_CMD_DEF, "write",
+    ZCMD(write_word, ZFF_CMD_DEF, "write_word",
          ZPRM(int, addr, 0, "addr", ZFF_PARAM),
          ZPRM(int, reg, 0, "reg", ZFF_PARAM),
          ZPRM(int, data, 0, "data", ZFF_PARAM)
          );
 };
 
+ZMETA(I2c) {
+    ZVECT(_buses)
+    ZACT(init);
+
+};
+
+I2c gI2C;
+
+
+int i2c_init(void);
+void i2c_close(int i2c_fd);
+int i2c_write_word(int i2c_fd,U8 slave_addr, U8 reg, U16 data);
+int i2c_read_word(int i2c_fd,U8 slave_addr, U8 reg, U16 *result);
+
 
 
 
 // Default RPi B device name for the I2C bus exposed on GPIO2,3 pins (GPIO2=SDA, GPIO3=SCL):
-const char *i2c_fname = "/dev/i2c-1";
 
 // Returns a new file descriptor for communicating with the I2C bus:
-int i2c_init(void) {
+int i2c_init(int busnum) {
     int i2c_fd = -1;
+    char i2c_fname[30];
+    sprintf(i2c_fname,"/dev/i2c-%d",busnum);
 
+    if (z_file_exists(i2c_fname)) {
+
+    }
     if ((i2c_fd = open(i2c_fname, O_RDWR)) < 0) {
         char err[200];
         sprintf(err, "open('%s') in i2c_init", i2c_fname);
@@ -141,19 +158,41 @@ int i2c_read_word(int i2c_fd,U8 slave_addr, U8 reg, U16 *result) {
     return ret;
 }
 
-z_status I2c::open() {
+z_status I2cBus::open(int busnum) {
+    _busnum=busnum;
     if (_i2c_fd>0)
         return zs_ok;
-    _i2c_fd=i2c_init();
+
+
+    char i2c_fname[30];
+    sprintf(i2c_fname,"/dev/i2c-%d",busnum);
+    z_status status=z_file_exists(i2c_fname);
+    if (status!=zs_ok)
+    {
+        if (status==zs_access_denied)
+            Z_ERROR_LOG("Access denied trying open I2C bus:%s\n",i2c_fname);
+
+        return status;
+
+    }
+
+    if ((_i2c_fd = ::open(i2c_fname, O_RDWR)) < 0) {
+        char err[200];
+        sprintf(err, "open('%s') in i2c_init", i2c_fname);
+        perror(err);
+        return z_get_os_error();
+    }
+    _i2c_fd=i2c_init(_busnum);
     if (_i2c_fd<1) {
         _i2c_fd=0;
         return zs_access_denied;
 
     }
+    ZDBG("I2C bus opened: %s\n",i2c_fname);
     return zs_ok;
 }
 
-z_status I2c::close() {
+z_status I2cBus::close() {
     if (_i2c_fd) {
         i2c_close(_i2c_fd);
         _i2c_fd=0;
@@ -162,23 +201,68 @@ z_status I2c::close() {
 
 }
 
-z_status I2c::read(int addr, int reg) {
-    if (open())
+z_status I2cBus::read_word(int addr, int reg,U16* pword) {
+    if (!_i2c_fd)
         return zs_not_open;
+    if (i2c_read_word(_i2c_fd,addr,reg,pword))
+        return zs_io_error;
+    return zs_ok;
+
+}
+z_status I2cBus::dump_word(int addr, int reg) {
     U16 word;
-    if (i2c_read_word(_i2c_fd,addr,reg,&word))
+    if (read_word(addr,reg,&word))
         return zs_io_error;
     printf("word=%04x\n",word);
     return zs_ok;
 
 }
-
-z_status I2c::write(int addr, int reg,int data) {
-    if (open())
+z_status I2cBus::write_word(int addr, int reg,int data) {
+    if (!_i2c_fd)
         return zs_not_open;
 
     if (i2c_write_word(_i2c_fd,addr,reg,(U16)data))
         return zs_io_error;
     return zs_ok;
+
+}
+z_status I2c::init() {
+
+    if (_init)
+        return zs_ok;
+    for (int i=0;i<2;i++) {
+        auto bus=new I2cBus();
+        bus->open(i);
+        _buses.add(bus);
+
+    }
+    _init=true;
+    ZDBG("I2C initialized\n");
+        return zs_ok;
+
+
+}
+I2cBus* I2c::find_device(U8 address,U16 man_id,U16 dev_id) {
+    if (!_init) {
+        ZDBG("I2C interface not opened\n");
+        Z_ERROR_LOG("I2C interface not opened\n");
+        return 0;
+
+    }
+    for (int i=0;i<2;i++) {
+        auto b=_buses[i];
+        U16 word;
+        if (b->read_word(address,0xfe,&word)!=zs_ok)
+            continue;
+        if (word!=man_id)
+            continue;
+        if (b->read_word(address,0xff,&word)!=zs_ok)
+            continue;
+        if (word==dev_id)
+            return b;
+    }
+    return 0;
+
+
 
 }

@@ -28,6 +28,7 @@ ZMETA(BeepPwm) {
 
 #define PWM_PATH "/sys/class/pwm/pwmchip0/pwm0/" // Adjust for pwmchip1/pwm1 if needed
 #define PWM_CHIP  "/sys/class/pwm/pwmchip0/export"
+#define PWM_CHIP_PATH  "/sys/class/pwm/pwmchip0"
 
 
 // TODO, globals, ugh
@@ -211,6 +212,9 @@ z_status BeepPwm::beep(int tone, int duration, int volume) {
     return zs_ok;
 
 }
+#include <filesystem>
+
+namespace fs = std::filesystem;
 
 z_status BeepPwm::init() {
     if (!_enabled)
@@ -219,7 +223,10 @@ z_status BeepPwm::init() {
         return zs_ok;
 
 
-
+    if (!fs::exists(PWM_CHIP_PATH)) {
+        std::cerr <<PWM_CHIP_PATH<<  " does not exist\n";
+        return zs_not_open;
+    }
 
     if (syswr(PWM_CHIP,0)) {
         _exists=false;

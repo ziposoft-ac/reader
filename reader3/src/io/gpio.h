@@ -73,7 +73,7 @@ class GpioPinLed : public GpioPin
 
 protected:
     virtual int timer_callback(void*);
-
+    bool _inverted=false;
     int _delay_on=100;
     int _delay_off=100;
     //int _flashCount=0;
@@ -93,35 +93,6 @@ public:
 
 typedef std::pair<int,int> Beep;
 
-class GpioBeep : public GpioPin
-{
-    friend z_factory_t<GpioBeep>;
-    z_safe_queue<Beep> _queue;
-
-public:
-
-protected:
-    int _next_time_off=0;
-
-
-    int timer_callback(void*) override;
-    virtual z_status _off() override;
-    virtual z_status _on() ;
-public:
-    bool _quiet=false;
-    bool _enabled=false;
-    void pushBeeps(std::initializer_list<Beep> const beeps);
-    GpioBeep(int pin=0) : GpioPin(pin){}
-    virtual ~GpioBeep(){}
-    virtual void init(Gpio* chip);
-
-    virtual void shutdown() {
-        off();
-        GpioPin::shutdown();
-    };
-    z_status beep(int duration);
-
-};
 
 
 /*
@@ -171,18 +142,12 @@ public:
 
      Octopi
 
-    GpioPinLed ledRed=20;
-    GpioPinLed ledGreen=26;
-    GpioPinLed ledYellow=21;
-    GpioPinLed readBeep=23;
     */
     GpioPinLed ledRed;
     GpioPinLed ledGreen;
     GpioPinLed ledYellow;
-    GpioPinLed readBeep;
 
     //GpioBeep beeper=2; - TIMER 3A, confilicts with I2C
-    GpioBeep beeper=5;
     const int led_gpio[4]={GREEN,YELLOW,RED};
     bool initialize();
     bool shutdown();

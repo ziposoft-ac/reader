@@ -3,10 +3,12 @@
 //
 
 #include "BeepPwm.h"
+#include "gpio.h"
 
 extern U16 melody[] ;
-int getLed(int note);
 int _setPwmFreq(int freq,int duty);
+
+const GpioPinLed& getLed(int note);
 
 
 // The note duration, 8 = 8th note, 4 = quarter note, etc.
@@ -33,14 +35,15 @@ z_status BeepPwm::takeOnMe()
         // divide 1000 by the value, so the first note lasts for 1000/8 milliseconds
         U16 duration = 1000/ durations[thisNote];
 
-        int led=getLed(melody[thisNote]);
-
+        auto led=getLed(melody[thisNote]);
+        led.on();
         // gpioWrite(led,1);
         // gpioHardwarePWM(18,melody[thisNote],100000);
         _setPwmFreq(melody[thisNote],50);
         usleep(duration*MULT);
         //gpioWrite(led,0);
         _setPwmFreq(0,50);
+        led.off();
 
         //gpioHardwarePWM(18,0,500000);
         //int pause = duration * 1;
@@ -168,7 +171,13 @@ U16 melody[] = {
         NOTE_FS5, NOTE_FS5, NOTE_E5, NOTE_E5, NOTE_FS5, NOTE_E5
 };
 int songLength = sizeof(melody)/sizeof(melody[0]);
-
+const GpioPinLed& getLed(int note)
+{
+    if(note==NOTE_FS5) return gGpio.ledGreen;
+    if(note==NOTE_E5) return gGpio.ledYellow;
+    //if(note==NOTE_A5) return 27;
+    return gGpio.ledRed;;
+}
 
 /*
 if (!freq) {
@@ -186,10 +195,3 @@ else
             gGpio.ledYellow.off();
         }
         */
-int getLed(int note)
-{
-    if(note==NOTE_FS5) return 3;
-    if(note==NOTE_E5) return 22;
-    if(note==NOTE_A5) return 27;
-    return 17;
-}

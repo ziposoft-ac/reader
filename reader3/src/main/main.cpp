@@ -69,12 +69,23 @@ int main(int argc, char* argv[])
         init_act->execute(cc);
     }
 #endif
-    gConsole.loadcfg();
+	z_string startup_path;
+
+	z_filesys_getcwd(startup_path);
+    z_string base_name;
+	z_string full =argv[0];
+    char hostname[HOST_NAME_MAX + 1]="unknown_hostname";
+    if (gethostname(hostname, sizeof(hostname)) == 0) {
+    }
+    z_filesys_get_path_parts(full, 0, &base_name, 0);
+	z_string config_file = base_name + "." + hostname + ".cfg";
+
+    gConsole.loadcfg(config_file);
     if (service->initialize()!=zs_ok)
         return -1;
 
     gConsole.runapp(argc, argv, false, 0);
-    gConsole.savecfg();
+    gConsole.savecfg(config_file);
 
     service->shutdown();
 

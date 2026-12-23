@@ -238,24 +238,7 @@ int fn_post_stop_visitProc(http_request r,z_json_obj &o)
 
     return HTTP_STATUS_OK;
 }
-int fn_post_beepon(http_request r,z_json_obj &o)
-{
-    bool beep=   o.get_bool("beep",false);
-    gGpio.readBeep.off();
-    ZLOG("fn_post_beepon");
-    send_rfid_status(r);
-    return HTTP_STATUS_OK;
-}
 
-int fn_post_beepoff(http_request r,z_json_obj &o)
-{
-    bool beep=   o.get_bool("beep",false);
-    gGpio.readBeep.on();
-    ZLOG("fn_post_beepoff");
-
-    send_rfid_status(r);
-    return HTTP_STATUS_OK;
-}
 int fn_get_reads_raw(http_request r,z_string_map &vars)
 {
     RfidReader &reader = root.getReader();

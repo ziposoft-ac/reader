@@ -77,7 +77,7 @@ z_status z_get_os_error()
 		return zs_out_of_memory;
 	case ENOTDIR:
 	case ENOENT:
-		return zs_could_not_open_dir;
+		return zs_not_found;
 
 
 

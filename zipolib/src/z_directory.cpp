@@ -34,17 +34,7 @@ BOOL __stdcall  PathFileExistsW( LPCWSTR pszPath);
 */
 z_status __cdecl z_file_exists(utf8 in_filepath)
 {
-#ifdef BUILD_VSTUDIO
-
-	
-	WCHAR* w_filepath=WCHAR_str_allocate(in_filepath,Z_MAX_PATH_LENGTH);
-
-	BOOL b=PathFileExistsW(	 w_filepath);
-
-	WCHAR_str_deallocate(w_filepath);
-	return (b? zs_ok  :zs_not_found);
-#else
-	struct stat64 buffer;   
+	struct stat64 buffer;
 	if (stat64(in_filepath, &buffer) == -1)
 	{
 		printf("errno=%d\n", errno);
@@ -52,17 +42,12 @@ z_status __cdecl z_file_exists(utf8 in_filepath)
 	}
 	return zs_ok;
 
-#endif
 
 }
 
 z_status __cdecl z_filesys_get_current_dir(char* dir,int length)
 {
-#ifdef BUILD_VSTUDIO
-	if(_getcwd(dir,length)==NULL)
-#else
 	if(getcwd(dir,length)==NULL)
-#endif
 		return zs_bad_parameter; //TODO check for EACCES
 	return zs_ok;
 }
@@ -71,59 +56,6 @@ z_status __cdecl z_filesys_get_current_dir(char* dir,int length)
 
 z_status  z_file_open_and_read(utf8 in_filepath, size_t * bytesread, char** pbuffer)
 {
-#ifdef BUILD_VSTUDIO
-#ifdef _UNICODE
-	SECURITY_ATTRIBUTES sa;
-	int size;
-	HANDLE handle;
-
-	WCHAR* w_filepath=WCHAR_str_allocate(in_filepath,Z_MAX_PATH_LENGTH);
-
-	handle= CreateFile(w_filepath, GENERIC_READ,
-		FILE_SHARE_READ | FILE_SHARE_WRITE, NULL /*&sa*/, OPEN_EXISTING, 
-		FILE_FLAG_SEQUENTIAL_SCAN, 0);
-
-	WCHAR_str_deallocate(w_filepath);
-
-	memset(&sa,0,sizeof(SECURITY_ATTRIBUTES));
-	if(handle==INVALID_HANDLE_VALUE) return zs_could_not_open_file;
-	size=GetFileSize(handle,NULL);
-	*pbuffer =(char*)z_new char[size+1];
-	BOOL result = (ReadFile(handle, *pbuffer, size, bytesread, NULL));
-	(*pbuffer)[*bytesread] = 0;
-	CloseHandle(handle);
-	if(result)	
-		return zs_ok;
-	return zs_read_error;
-#else
-	SECURITY_ATTRIBUTES sa;
-	int size;
-	HANDLE handle;
-
-
-	handle = CreateFile(in_filepath, GENERIC_READ,
-		FILE_SHARE_READ | FILE_SHARE_WRITE, NULL /*&sa*/, OPEN_EXISTING,
-		FILE_FLAG_SEQUENTIAL_SCAN, 0);
-
-
-	memset(&sa, 0, sizeof(SECURITY_ATTRIBUTES));
-	if (handle == INVALID_HANDLE_VALUE) return zs_could_not_open_file;
-	size = GetFileSize(handle, NULL);
-	*pbuffer = (char*)z_new char[size + 1];
-	DWORD len;
-	BOOL result = (ReadFile(handle, *pbuffer, size, &len, NULL));
-	(*pbuffer)[len] = 0;
-	CloseHandle(handle);
-	if (result)
-	{
-		*bytesread = len;
-		return zs_ok;
-	}
-		
-	return zs_read_error;
-
-#endif
-#else
 	FILE* pFile=fopen(in_filepath,"r");
 	if (pFile == NULL)
 		return zs_could_not_open_file;
@@ -142,7 +74,6 @@ z_status  z_file_open_and_read(utf8 in_filepath, size_t * bytesread, char** pbuf
 	fclose(pFile);
 
 	return zs_ok;
-#endif
 
 }
 

@@ -53,6 +53,7 @@ int GpioButton::timer_callback_debounce(void *) {
         _hold_count=0;
         _timer_hold_function->start_ms_reset(1000);
         gBeepPwm.pushTones({{500,10}});
+        gGpio.ledGreen.flash(1);
 
     }
 
@@ -105,7 +106,8 @@ int GpioButton::timer_callback_counter_function(void *) {
 
     ZDBG("Press counter=%d\n",_press_counter);
     if (_press_counter==5) {
-        gBeepPwm.takeOnMePush();
+        gBeepPwm.takeOnMe();
+        //gBeepPwm.takeOnMePush();
         printf("take on me");
     }
     _press_counter=0;

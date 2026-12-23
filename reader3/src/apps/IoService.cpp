@@ -11,6 +11,7 @@
 #include "api/IoApi.h"
 
 #include "global.h"
+#include "io/i2c.h"
 
 
 struct Counter {
@@ -151,6 +152,7 @@ public:
         gBeepPwm._max_duty=_beep_max_volume;
         gBeepPwm._output_enable=_beep_enable;
 
+        gI2C.init();
 
         bat.init();
         gBeepPwm.pushNotes({

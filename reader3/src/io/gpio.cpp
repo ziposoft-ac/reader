@@ -35,6 +35,7 @@ ZMETA(GpioPinLed)
     ZPROP(_delay_on);
     ZPROP_F(_state,ZFF_READ_ONLY);
 
+    ZPROP(_inverted);
     ZPROP(_output);
     ZPROP(_delay_off);
     ZPROP(_flashCountMax);
@@ -44,24 +45,12 @@ ZMETA(GpioPinLed)
          ZPRM(int, count, 1, "count", ZFF_PARAM)
          );
 };
-ZMETA(GpioBeep)
-{
-    ZBASE(GpioPin);
-    ZPROP(_quiet);
-    ZPROP(_enabled);
-
-    ZCMD(beep, ZFF_CMD_DEF, "beep",
-         ZPRM(int, duration, 100, "duration", ZFF_PARAM)
-         );
-};
 
 ZMETA_NO_NEW(Gpio)
 {
-    ZOBJ_X(ledGreen,"green",ZFF_PROP_DEF,"Green LED, pin#26");
-    ZOBJ_X(ledRed,"red",ZFF_PROP_DEF,"Red LED, pin#20");
-    ZOBJ_X(ledYellow,"yellow",ZFF_PROP_DEF,"Yellow LED, pin#21");
-    ZOBJ_X(readBeep,"readBeep",ZFF_PROP_DEF,"Beep on read enable, pin#23");
-    ZOBJ(beeper);
+    ZOBJ_X(ledGreen,"green",ZFF_PROP_DEF,"Green LED");
+    ZOBJ_X(ledRed,"red",ZFF_PROP_DEF,"Red LED");
+    ZOBJ_X(ledYellow,"yellow",ZFF_PROP_DEF,"Yellow LED");
     ZCMD(set, ZFF_CMD_DEF, "set",
          ZPRM(int, gpio, 0, "gpio", ZFF_PARAM),
          ZPRM(int, val, 0, "val", ZFF_PARAM)
@@ -286,9 +275,9 @@ int GpioPinLed::timer_callback(void *)
 {
     if(!_toogleCount) {
         if (_steady_state)
-            _off();
+            _inverted? _off() : _on();
         else
-            _on();
+            _inverted? _on() : _off();
 
         return 0;
 
@@ -330,15 +319,17 @@ z_status GpioPinLed::off()
     _steady_state=false;
     //_timer->stop();
     //_on();
+    _inverted? _on() : _off();
 
-    _on();
     return zs_ok;
 }
 z_status GpioPinLed::on()
 {
     if(!gGpio.initialize()) return zs_io_error;
+
     _steady_state=true;
-    _off();
+
+    _inverted? _off() : _on();
     return zs_ok;
 }
 
@@ -642,95 +633,4 @@ int Gpio::setPinOutput( unsigned int pin,int value) {
 
 
 
-
-
-/**************************************************************************************
- *
- *   GpioBeep
- *
- */
-void GpioBeep::init(Gpio* chip)
-{
-    //if ()
-    Z_ASSERT(!_timer);
-    _state=1; //SET OFF
-    GpioPin::init(chip,"beep");
-
-
-}
-z_status GpioBeep::_off()
-{
-    // Reverse it
-    return   GpioPin::_on();
-}
-z_status GpioBeep::_on()
-{
-    // Reverse it
-    return GpioPin::_off();
-}
-typedef std::pair<int,int> Beep;
-
-int GpioBeep::timer_callback(void *)
-{
-    int delay=0;
-
-    if (_next_time_off) {
-        _off();
-        delay=_next_time_off;
-        _next_time_off=0;
-        return delay;
-    }
-
-
-    Beep beep;
-    if(_queue.pop(beep))
-    {
-        delay=beep.first;
-        _next_time_off=beep.second;
-        if(delay>3000)
-        {
-            Z_WARN_MSG(zs_bad_parameter,"Beep Delay Too Long");
-            delay=100;
-        }
-        if(!delay)
-            delay=1;
-    }
-    else {
-        _off();
-        return 0;
-    }
-    if (_enabled)
-        if(!_quiet) {
-            _on();
-        }
-    return delay;
-}
-z_status GpioBeep::beep( int duration) {
-
-    if (!_enabled)    return zs_not_open;
-    if(!gGpio.initialize()) return zs_io_error;
-
-    pushBeeps({{duration,50}});
-    return zs_ok;
-}
-
-void GpioBeep::pushBeeps(std::initializer_list<Beep> const beeps)
-{
-    if (!_enabled)    return ;
-
-    if (!_timer) {
-        Z_ERROR_MSG(zs_not_open,"Buzzer not initialized");
-        return;
-    }
-#ifdef NOGPIO
-    return;
-#endif
-    if(_queue.get_count()>10)
-        return;
-    for(auto i : beeps)
-    {
-        _queue.push(i);
-    }
-    _timer->start_ms_if_not_running(1);
-}
 
