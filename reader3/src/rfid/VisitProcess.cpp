@@ -6,11 +6,33 @@
 
 #include <filesystem>
 
+namespace fs = std::filesystem;
 
+void moveAllFiles(const fs::path& sourceDir, const fs::path& destDir) {
+    // Ensure destination directory exists
+
+    std::error_code ec;
+    fs::create_directories(destDir,ec);
+
+    for (const auto& entry : fs::directory_iterator(sourceDir)) {
+        // Check if it's a regular file (skips subdirectories)
+        if (entry.is_regular_file()) {
+            fs::path targetPath = destDir / entry.path().filename();
+
+            fs::rename(entry.path(), targetPath, ec);
+
+            if (ec) {
+                std::cerr << "Failed to move " << entry.path().filename()
+                          << ": " << ec.message() << '\n';
+            }
+        }
+    }
+}
 ZMETA_DEF(VisitProcess);
 
 
 ctext default_record_path = "/zs/timer_data/reads";
+ctext default_record_path_backup = "/zs/timer_data/reads_backup";
 ctext default_record_path_raw = "/zs/timer_data/raw";
 
 
@@ -148,7 +170,12 @@ z_status VisitProcess::start_json(z_json_obj &o) {
 
     return start();
 }
-
+z_status VisitProcess::clearReads() {
+    if (is_reading())
+        return zs_device_busy;
+    moveAllFiles(_file_path_record.c_str(),default_record_path_backup);
+    return zs_ok;
+}
 z_status VisitProcess::start() {
     ctext msg = "error";
     z_status status = initialize();

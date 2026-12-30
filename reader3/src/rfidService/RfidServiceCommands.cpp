@@ -178,6 +178,23 @@ int RfidService::get_read_one(z_string_map &params, z_json_stream &js) {
 
 }
 
+
+int RfidService::post_clear_reads(z_json_obj& o,z_json_stream& jout) {
+    bool visit_running=_visits.is_recording();
+
+    if (visit_running)
+        jout.keyval("result","cannot clear reads while reading");
+    else {
+            _visits.clearReads();
+        }
+
+
+    return json_status(jout);
+
+}
+
+
+
 int RfidService::post_start_stop_visits(z_json_obj& o,z_json_stream& jout) {
     bool start= o.get_bool("start",false);
     bool visit_running=_visits.is_recording();

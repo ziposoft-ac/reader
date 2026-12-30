@@ -100,6 +100,7 @@ ZMETA(RfidService) {
     ZACT(simulate_on);
     ZACT(simulate_off);
     ZACT(simulate_file);
+    ZACT(simulate_manual);
 
 
 };

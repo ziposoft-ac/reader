@@ -38,7 +38,7 @@ public:
     int _interval=1000;
     int _seq_max=10;
     int _file_reads_delay=0;
-    z_string _mode=MODE_SEQ;
+    z_string _mode=MODE_MANUAL;
     virtual z_status _read_start()  ;
     virtual z_status _read_stop()  ;
     virtual z_status _hw_open()  {   return zs_ok;  }

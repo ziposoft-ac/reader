@@ -5,6 +5,10 @@
 #include "recordFile.h"
 #include <filesystem>
 
+
+ctext  record_file_done_dir ="done";
+
+
 z_status RecordFile::writeRfidRead(RfidRead* read,ctext epc) {
     if(!_file.is_open())
         return zs_not_open;
@@ -69,7 +73,7 @@ z_status RecordFile::close_copy() {
 
 
 
-    z_string new_name =_path+"/done/reads-"+_time_opened_str +"-" +  std::to_string(_time_opened.get_t()) +"-" + std::to_string(time_closed.get_t())+"-"  +_type  + "-.csv";
+    z_string new_name =_path+"/"+record_file_done_dir+"/reads-"+_time_opened_str +"-" +  std::to_string(_time_opened.get_t()) +"-" + std::to_string(time_closed.get_t())+"-"  +_type  + "-.csv";
     try {
         // Copy the file
         std::error_code ec;

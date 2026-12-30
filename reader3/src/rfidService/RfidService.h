@@ -37,6 +37,15 @@ public:
     RfidReader& getRfidReader() {
         return *_reader;
     }
+    z_status simulate_manual() {
+        _reader->close();
+
+        _reader=&simulator;
+        simulator.setManMode();
+        _simulate=true;
+        _reader->open();
+        return zs_ok;
+    }
     z_status simulate_file() {
         _reader->close();
 
@@ -93,6 +102,7 @@ public:
     int getRawReads(http_request req,z_string_map &vars,z_json_obj &jin, z_json_stream &jout);
     int getVisits(http_request req,z_string_map &vars,z_json_obj &jin, z_json_stream &jout);
 
+    int post_clear_reads(z_json_obj& o,z_json_stream& jout);
     int post_start_stop_raw(z_json_obj& o,z_json_stream& jout);
     int post_start_stop_visits(z_json_obj& o,z_json_stream& jout);
     int json_status(z_json_stream& jout);

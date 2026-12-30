@@ -94,7 +94,7 @@ public:
     U64 getLastNotifyTimestamp()   { return _last_notify_timestamp; }
     bool is_reading() ;
     bool is_recording()  { return _running; }
-
+    z_status clearReads();
     virtual z_status setup_reader_live(z_json_obj &settings);
 
     //z_status get_live_tag_visits(Visits &visits);
@@ -141,6 +141,7 @@ ZMETA_DECL(VisitProcess) {
     ZACT_X(stop,"stop",ZFF_ACT_DEF,"stop reading");
     ZACT(start);
    // ZACT(start_new_file);
+    ZACT(clearReads);
     ZACT(run);
     ZACT(initialize);
     ZACT(shutdown);

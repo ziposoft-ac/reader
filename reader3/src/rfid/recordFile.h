@@ -9,6 +9,7 @@
 #include "rfid.h"
 
 class RecordFile;
+extern ctext record_file_done_dir;
 
 enum FilteredReadState {
     fr_type_arrived,
